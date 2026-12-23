@@ -44,9 +44,8 @@ seconds after it says "healthy"; Grafana did not create its data folder; its fir
 
 ## 4. Not tested
 
-- Everything on the real board. All rows of part A in `docs/verification.md` are NOT YET MEASURED.
-- The real installation with `services\start.ps1`; the firewall rule.
-- `run_30min.py` with the option `--serial`.
+- On the real board: keys, sensors changed by hand, a person looking at the lights, power cut, SD card. See part A in `docs/verification.md`.
+- The PowerShell files in `services`; `services/stack.py` was used with the real board.
 
 
 ## 5. Test order for the board (coordinator)
@@ -79,7 +78,7 @@ Fill in `docs/verification.md` after each step. Stop at the first failure of ste
 
 ## 6. Known limits
 
-- Nothing of this firmware was tested on the board by its author. MQTT on the board is the biggest open risk.
+- The longest run on the board was about 31 minutes.
 - "Actual" output means that the driver finished. Nobody measures the light or the sound.
 - Telemetry during an outage is lost on purpose (gap in `seq`). Events are kept: 4096 in flash.
 - `door_open` uses light. In a dark room an open door is not seen. A dark cabinet with a closed door is needed.

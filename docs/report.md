@@ -118,20 +118,24 @@ The broker needs a user name and password, and each program has its own topic ru
 | Upload and start | works; all sensors found, MQTT connected 3.9 s after the start |
 | Controlled change of each sensor | NOT DONE YET |
 | Keys, lights, buzzer | NOT DONE YET |
-| Task timing | NOT DONE YET |
-| Reading visible in MQTT, InfluxDB and Grafana | NOT DONE YET |
+| Task timing in 30 minutes | 0 late periods; jitter 0.000 ms (sensor, 20 ms), 0.021 ms (env, 2 s), 0.140 ms (telemetry, 5 s), 0.014 ms (control, 20 ms) |
+| Reading in MQTT, InfluxDB and Grafana | yes; one reading compared: 30.07 °C in the message and in the database |
 | Wrong commands | 7 of 7 refused with the right reason, output unchanged |
 | 20 command trials | 20 accepted and correct; 23.0 ms / 26.2 ms / 46.4 ms (min / median / max) |
 | Broker off for 32 s | back 1.5 s after the broker started, no restart; 5 readings lost, both events arrived later |
 | Wi-Fi off and on | online again after 5 s, both events arrived later |
 | Faults (3 sensors, flash, lights, connection) | each one reported and then cleared |
 | Frozen program | the watchdog restarted the board |
-| 30-minute run, expected and received messages | NOT DONE YET |
-| Photos and screenshots of the board | NOT DONE YET |
+| 30-minute run | 359 messages expected, 359 received (100 %), no gap, no restart, memory did not shrink |
+| Photos of the board | NOT DONE YET |
 
 In two trial runs before, the buzzer volume was set to 0 for the night. The board then refused buzzer ON with `output_error`, because the output did not reach the requested state. The sensor events in the network tests were caused with the fault command, not by hand.
 
 The full test matrix is in `docs/verification.md`.
+
+![Dashboard with real data of the board](evidence/dashboard-REAL-board-20261224.png)
+
+*Real data of the board, 24 December 2026, last hour. The board was started at 23:55. The yellow lines are events. The first 13 minutes are the command, network and fault tests. After them comes the 30-minute run.*
 
 ## 9. Limits
 - An open door is not seen in a dark room, because light is used.

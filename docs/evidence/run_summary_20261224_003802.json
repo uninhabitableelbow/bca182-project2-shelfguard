@@ -1,0 +1,49 @@
+{
+  "label": "real board",
+  "result": "30-minute run complete",
+  "measured_s": 1800.0,
+  "telemetry_expected_by_time": 360,
+  "telemetry_expected_by_seq": 359,
+  "telemetry_received": 359,
+  "telemetry_missing": 0,
+  "telemetry_repeated": 0,
+  "received_percent_of_seq": 100.0,
+  "longest_wait_s": 5.03,
+  "gaps": [],
+  "resets": [],
+  "board_offline_messages_at_s": [],
+  "tool_lost_broker": [],
+  "events_received": 0,
+  "health_first_and_last_status": {
+    "heap_min": [
+      19328,
+      19328
+    ],
+    "stack_min": [
+      428,
+      428
+    ],
+    "late": [
+      0,
+      0
+    ],
+    "reconnects": [
+      0,
+      0
+    ],
+    "faults": [
+      0,
+      0
+    ],
+    "rssi": [
+      -69,
+      -67
+    ]
+  },
+  "telemetry_with_faults": 0,
+  "start_utc": "2026-12-23T16:07:59.303Z",
+  "stop_utc": "2026-12-23T16:37:59.345Z",
+  "raw_file": "run_20261224_000759.jsonl",
+  "console_recorded": true,
+  "telemetry_in_database": 360
+}

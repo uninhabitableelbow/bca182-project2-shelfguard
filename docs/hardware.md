@@ -1,7 +1,7 @@
 # Hardware inventory and pin map
 
 Board: RT-Thread RT-Spark, STM32F407ZGT6, 168 MHz, 1 MB flash, 128 KB SRAM + 64 KB CCM.
-"Lab 4" = checked on this board with the Lab 4 firmware. With **this** firmware nothing was measured yet: see
+"Lab 4" = checked on this board with the Lab 4 firmware. The results with this firmware are in
 [verification.md](verification.md). The console command `inventory` prints the present state of each module.
 
 ## 1. Inventory
@@ -16,8 +16,8 @@ Board: RT-Thread RT-Spark, STM32F407ZGT6, 168 MHz, 1 MB flash, 128 KB SRAM + 64 
 | Red and blue LED | indicator | PF12, PF11, active low | alarm, network | NOT YET MEASURED (also not in Lab 4) |
 | Buzzer | indicator | PB0 (TIM8_CH2N, 20 kHz PWM) | remote and local signal | Lab 4: works. Volume limited to 15 % |
 | LCD ST7789, 240x240 | indicator | FSMC bank 1 NE3, D/C PD13, reset PD3, light PF9 | not used; console command `lcd` | stayed white in Lab 2 and Lab 4 with two drivers. Reason not proven |
-| IR receiver, transmitter | input, communication | PF8, PB1 (38 kHz, TIM1_CH3N) | only the test `ir <hex>` | NOT YET MEASURED (also not in Lab 4) |
-| RW007 Wi-Fi | communication | SPI2, CS PF10 | MQTT | Lab 4 code joins a WPA2 network and gets an address. 2.4 GHz only. MQTT on the board: NOT YET MEASURED |
+| IR receiver, transmitter | input, communication | PF8, PB1 (38 kHz, TIM1_CH3N) | only the test `ir <hex>` | own frame received (24 Dec 2026) |
+| RW007 Wi-Fi | communication | SPI2, CS PF10 | MQTT | Lab 4 code joins a WPA2 network and gets an address. 2.4 GHz only. MQTT works with this firmware (24 Dec 2026) |
 | ST-LINK console | communication | USART1, 115200 8N1 | commands, evidence | Lab 4: works |
 | W25Q64 SPI flash, 8 MB | storage | SPI2, CS PB12 | boot counter, limits, event buffer | Lab 4: works. Shares SPI2 with Wi-Fi |
 | microSD slot | storage | SDIO, PC8-PC12, PD2 | only the test `sd` | no card was available: not tested |

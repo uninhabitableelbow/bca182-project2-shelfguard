@@ -21,4 +21,4 @@ services\start.ps1                             # 3. then NOTES.md, section 5
 Before step 3: stop the Project 1 broker (port 1883 can have only one owner) and check the firewall rule (README, section 4).
 
 ## Unfinished
-- All tests with the real board: NOT YET MEASURED.
+- On the real board: keys, sensors changed by hand, lights seen by a person, power cut, SD card.
