@@ -10,7 +10,7 @@ Firmware: PlatformIO, STM32Cube HAL, FreeRTOS. No Arduino code.
 
 | Document | Content |
 |---|---|
-| [docs/report.md](docs/report.md) | report draft |
+| [docs/report.md](docs/report.md) | report |
 | [docs/architecture.md](docs/architecture.md) | diagram, tasks, behaviour with faults, security |
 | [docs/hardware.md](docs/hardware.md) | all modules of the board, buses, pins |
 | [docs/contract.md](docs/contract.md) | MQTT topics, command rules, database fields, timestamps |

@@ -1,5 +1,5 @@
 # ShelfGuard: logging, monitoring and control with the RT-Spark
-BCA182 Embedded Systems Programming, Project 2. **Draft, 23 December 2026.**
+BCA182 Embedded Systems Programming, Project 2. **24 December 2026.**
 
 Name: ____________________  Section: ____________________
 
