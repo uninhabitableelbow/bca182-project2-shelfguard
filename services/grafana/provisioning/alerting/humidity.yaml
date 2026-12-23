@@ -1,0 +1,44 @@
+# One alert rule: humidity above 80 %RH for one minute. No data is its own state, never "OK".
+# "$$" is an escaped "$" (Grafana replaces variables in this file).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: shelfguard
+    folder: ShelfGuard
+    interval: 10s
+    rules:
+      - uid: shelfguard-humid
+        title: Humidity too high for parts
+        condition: C
+        for: 1m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: The shelf humidity is above 80 %RH.
+          description: Electronic parts can be damaged by moisture. Close the door and check the drying agent.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: shelfguard-influx
+            model:
+              refId: A
+              query: |-
+                from(bucket: v.defaultBucket)
+                  |> range(start: -1m)
+                  |> filter(fn: (r) => r._measurement == "telemetry" and r._field == "humidity_pct")
+                  |> keep(columns: ["_time", "_value"])
+          - refId: B
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: mean}
+          - refId: C
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [80]}

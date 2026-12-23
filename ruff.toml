@@ -1,0 +1,13 @@
+line-length = 128
+target-version = "py312"
+extend-exclude = ["firmware/Drivers", "firmware/Middlewares", "firmware/.pio"]
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "PL", "SIM"]
+# S603/S607/S310: fixed local programs and 127.0.0.1 URLs. S101, S105, PLR*, PLC0415: normal in tests and small tools.
+ignore = ["S603", "S607", "S310", "S101", "S105", "PLR", "PLC0415"]
+[lint.per-file-ignores]
+"firmware/scripts/*" = ["F821"]              # Import/env come from PlatformIO (SCons)
+"services/config.py" = ["S104"]              # the board must reach the broker over the LAN
+"services/grafana/make_dashboard.py" = ["E501"]
+[lint.isort]
+known-first-party = ["config", "control_link", "control_server", "control_cli", "ingest", "payloads", "stack", "simulator", "live"]

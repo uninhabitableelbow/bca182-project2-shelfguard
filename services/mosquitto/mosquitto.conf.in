@@ -1,0 +1,18 @@
+# Template. services/stack.py fills in @...@ and writes the result next to the password file,
+# outside this repository. Local network only: the traffic is not encrypted.
+listener @PORT@ @BIND@
+allow_anonymous false
+password_file @DIR@/passwords
+acl_file @DIR@/acl
+
+persistence true
+persistence_location @DIR@/data/
+autosave_interval 30
+
+max_packet_size 4096
+max_keepalive 120
+log_type error
+log_type warning
+log_type notice
+connection_messages true
+log_timestamp_format %Y-%m-%dT%H:%M:%S

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShelfGuard control</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f9f9f9; --card:#fff; --ink:#191919; --soft:#666; --line:#d5d5d5; --accent:#257de0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b0b0b; --card:#191919; --ink:#efefef; --soft:#9c9c9c; --line:#474747; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px; display:grid; gap:16px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:16px; margin:0 0 12px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  table { border-collapse:collapse; width:100%; } th { text-align:left; font-weight:400; color:var(--soft); width:45%; }
+  td, th { padding:4px 0; vertical-align:top; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; } .row span { width:90px; }
+  button, input { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  button { cursor:pointer; } button:hover, button:focus-visible { border-color:var(--accent); } button:disabled { opacity:.5; cursor:wait; }
+  .banner { padding:10px 14px; border-radius:6px; border:1px solid var(--line); font-weight:600; }
+  .good::before { content:"\2713  "; } .bad::before { content:"\26A0  "; } .bad { border-color:#dc3c3d; } .good { border-color:#0aac23; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ShelfGuard control</h1>
+  <section id="login" hidden>
+    <h2>Login</h2>
+    <form class="row"><input id="token" type="password" aria-label="Control token" placeholder="Control token" autocomplete="off" required>
+    <button>Log in</button></form>
+    <div id="loginError" role="alert"></div>
+  </section>
+  <div id="panel" hidden style="display:grid;gap:16px">
+    <div id="link" class="banner bad" role="status">No data yet</div>
+    <section>
+      <h2>Commands</h2>
+      <div class="row"><span>Indicator</span><button data-t="indicator" data-m="AUTO">Auto</button><button data-t="indicator" data-m="ON">On</button><button data-t="indicator" data-m="BLINK">Blink</button><button data-t="indicator" data-m="OFF">Off</button></div>
+      <div class="row"><span>Buzzer</span><button data-t="buzzer" data-m="ON">On (10 s at most)</button><button data-t="buzzer" data-m="OFF">Off</button></div>
+      <div id="result" role="status">No command sent yet.</div>
+    </section>
+    <section><h2>Output</h2><table id="output"></table></section>
+    <section><h2>Latest reading</h2><table id="reading"></table></section>
+    <div><button id="logout">Log out</button></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  if (r.status === 401 && path !== "/api/login") show(false);
+  return [r.status, await r.json()];
+}
+function show(loggedIn) { $("login").hidden = loggedIn; $("panel").hidden = !loggedIn; }
+function rows(table, list) {
+  table.replaceChildren(...list.map(([name, value]) => {
+    const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
+    th.textContent = name; td.textContent = value ?? "no data"; tr.append(th, td); return tr;
+  }));
+}
+const unit = (v, u) => v === null || v === undefined ? null : `${v} ${u}`;
+async function refresh() {
+  let code, s;
+  try { [code, s] = await api("/api/state"); } catch { $("link").className = "banner bad"; $("link").textContent = "Control server not reachable"; return; }
+  if (code !== 200) return;
+  show(true);
+  const st = s.status, on = st && st.state === "online", t = s.telemetry, fresh = s.telemetry_age_s !== null && s.telemetry_age_s < 15;
+  const text = !s.broker_connected ? "Broker not connected" : !st ? "The board was never seen" : !on ? "Board is offline"
+    : fresh ? `Board is online, last data ${s.telemetry_age_s} s ago` : "Board says online, but no fresh data";
+  $("link").textContent = text;
+  $("link").className = "banner " + (s.broker_connected && on && fresh ? "good" : "bad");
+  rows($("output"), [["Indicator, requested", on ? st.requested : null], ["Indicator, actual", on ? st.indicator : null],
+    ["Buzzer, actual", on ? st.buzzer : null], ["Set by", on ? st.source : null],
+    ["Local mode", on ? (st.local_mode ? "on: remote indicator commands are refused" : "off") : null]]);
+  const r = fresh ? t : {};
+  rows($("reading"), [["Temperature", unit(r.temperature_c, "\u00b0C")], ["Humidity", unit(r.humidity_pct, "%RH")],
+    ["Light", unit(r.light, "lux")], ["Proximity", unit(r.proximity, "counts")], ["Door", r.door],
+    ["Tilt", unit(r.tilt_deg, "\u00b0")], ["Movement, peak", unit(r.motion_peak, "g")]]);
+}
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = async () => {
+  const all = document.querySelectorAll("[data-t]");
+  all.forEach(x => x.disabled = true);
+  $("result").textContent = `${b.dataset.t} ${b.dataset.m}: waiting for the board...`;
+  try {
+    const [code, r] = await api("/api/command", {target:b.dataset.t, mode:b.dataset.m});
+    if (code === 200) {
+      const a = r.ack;
+      $("result").textContent = `${b.dataset.t} ${b.dataset.m}: ${a.accepted ? "accepted" : "REFUSED"}${a.reason ? " (" + a.reason + ")" : ""}. `
+        + `Actual state: indicator ${a.indicator}, buzzer ${a.buzzer}. Response time ${r.response_ms} ms.`;
+    } else $("result").textContent = `${b.dataset.t} ${b.dataset.m}: ` + (code === 504 ? "no answer from the board" : r.error);
+  } catch { $("result").textContent = "Control server not reachable"; }
+  all.forEach(x => x.disabled = false);
+  refresh();
+});
+$("login").querySelector("form").onsubmit = async e => {
+  e.preventDefault();
+  const [code, r] = await api("/api/login", {token: $("token").value});
+  $("token").value = "";
+  $("loginError").textContent = code === 200 ? "" : r.error;
+  if (code === 200) refresh();
+};
+$("logout").onclick = async () => { await api("/api/logout", {}); show(false); };
+show(false); refresh(); setInterval(() => { if (!$("panel").hidden) refresh(); }, 1000);
+</script>
+</body>
+</html>

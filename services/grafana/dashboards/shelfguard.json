@@ -1,0 +1,2325 @@
+{
+ "uid": "shelfguard",
+ "title": "ShelfGuard",
+ "tags": [
+  "bca182"
+ ],
+ "schemaVersion": 41,
+ "version": 1,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "timepicker": {
+  "refresh_intervals": [
+   "5s",
+   "10s",
+   "30s",
+   "1m"
+  ]
+ },
+ "timezone": "browser",
+ "annotations": {
+  "list": [
+   {
+    "name": "Events",
+    "enable": true,
+    "iconColor": "#fbb315",
+    "datasource": {
+     "type": "influxdb",
+     "uid": "shelfguard-influx"
+    },
+    "target": {
+     "refId": "Anno",
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and r._field == \"value\")\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, text: r.type}))"
+    },
+    "mappings": {
+     "time": {
+      "source": "field",
+      "value": "_time"
+     },
+     "text": {
+      "source": "field",
+      "value": "text"
+     }
+    }
+   }
+  ]
+ },
+ "links": [],
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "Now",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Device",
+   "description": "The device whose data is shown. shelfguard-sim is the PC simulator, not the board.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"seq\")\n  |> last()\n  |> map(fn: (r) => ({_time: r._time, _value: r.device_id}))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^_value$/",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Data link",
+   "description": "LIVE: a reading arrived in the last 20 s.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -20s)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"seq\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "range",
+       "options": {
+        "from": 0,
+        "to": 4294967295,
+        "result": {
+         "text": "LIVE",
+         "color": "#0aac23"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Last status",
+   "description": "The last status or last will of the board in 24 hours. Compare it with the data link.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 7,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -86400s)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"online\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "ONLINE",
+         "color": "#0aac23",
+         "index": 0
+        },
+        "0": {
+         "text": "OFFLINE",
+         "color": "#dc3c3d",
+         "index": 1
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Last data received",
+   "description": "Time of the newest reading, whatever time range is selected.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 10,
+    "y": 1,
+    "w": 5,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"seq\")\n  |> last()\n  |> map(fn: (r) => ({_time: r._time, _value: int(v: r._time) / 1000000}))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "unit": "dateTimeAsIso"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Temp.",
+   "description": "Newest reading, not older than 20 s.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -20s)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"temperature_c\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "unit": "celsius",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 7,
+   "type": "stat",
+   "title": "Humidity",
+   "description": "Newest reading, not older than 20 s.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -20s)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"humidity_pct\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "unit": "humidity",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 8,
+   "type": "stat",
+   "title": "Door",
+   "description": "From the light level: 30 lux or more means open.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 21,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: -20s)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"door_open\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e6e6e",
+        "value": null
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "Closed",
+         "color": "#0aac23",
+         "index": 0
+        },
+        "1": {
+         "text": "OPEN",
+         "color": "#fbb315",
+         "index": 1
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center"
+   }
+  },
+  {
+   "id": 9,
+   "type": "row",
+   "title": "Climate",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Temperature",
+   "description": "AHT sensor. Dashed line: the 35 °C limit of the event 'hot'.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"temperature_c\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": null,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 35
+       }
+      ]
+     },
+     "decimals": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "temperature_c"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Temperature"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Relative humidity",
+   "description": "AHT sensor. Dashed line: the 80 % limit of the event 'humid' and of the alert rule.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"humidity_pct\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "humidity",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": null,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 80
+       }
+      ]
+     },
+     "decimals": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "humidity_pct"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Humidity"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 12,
+   "type": "row",
+   "title": "Door and hand",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Light",
+   "description": "AP3216C. Dashed lines: door open at 30 lux, closed again at 10 lux.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"light\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "lux",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#6e6e6e",
+        "value": 10
+       },
+       {
+        "color": "#fbb315",
+        "value": 30
+       }
+      ]
+     },
+     "decimals": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "light"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Light"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Proximity",
+   "description": "AP3216C, 0 to 1023 counts, not a distance. Dashed line: event 'near' at 200.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"proximity\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "counts",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 200
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "proximity"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Proximity"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 15,
+   "type": "row",
+   "title": "Movement (vertical marks are events)",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Movement",
+   "description": "ICM20608 at 50 Hz without gravity. Dashed line: event 'moved' at 0.15 g.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"motion_peak\" or r._field == \"motion_rms\"))\n  |> aggregateWindow(every: every, fn: max, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "accG",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 0.15
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "motion_peak"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Peak"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "motion_rms"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "RMS"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 17,
+   "type": "timeseries",
+   "title": "Tilt",
+   "description": "Angle to the rest position. Dashed line: event 'moved' at 10 degrees.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 24,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"tilt_deg\"))\n  |> aggregateWindow(every: every, fn: max, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "degree",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 10
+       }
+      ]
+     },
+     "decimals": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "tilt_deg"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tilt"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Acceleration",
+   "description": "Mean of each 5 s, gravity included.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"accel_x\" or r._field == \"accel_y\" or r._field == \"accel_z\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "accG",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": null,
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 2
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "accel_x"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "X"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "accel_y"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Y"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "accel_z"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Z"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 19,
+   "type": "timeseries",
+   "title": "Rotation rate",
+   "description": "The sample with the fastest rotation in each 5 s.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 32,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and (r._field == \"gyro_x\" or r._field == \"gyro_y\" or r._field == \"gyro_z\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rotrads",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": false,
+      "axisLabel": "",
+      "axisSoftMin": null,
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 2
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gyro_x"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "X"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gyro_y"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Y"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gyro_z"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Z"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 20,
+   "type": "row",
+   "title": "Connectivity",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 21,
+   "type": "timeseries",
+   "title": "Telemetry received per minute",
+   "description": "12 per minute are expected (one every 5 s). The first and the last minute are incomplete.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 41,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"telemetry\" and r._field == \"seq\")\n  |> aggregateWindow(every: 1m, fn: count, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "barAlignment": -1,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#0aac23",
+        "value": 12
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "seq"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Received"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   }
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "Wi-Fi signal",
+   "description": "From the status message, every 30 s. Closer to 0 is better.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 41,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and (r._field == \"rssi\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "dBm",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": 90000,
+      "axisLabel": "",
+      "axisSoftMin": null,
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rssi"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "RSSI"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 23,
+   "type": "state-timeline",
+   "title": "Board state",
+   "description": "Status messages and last will. A hole means that nothing was heard for more than 45 s.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 49,
+    "w": 24,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"online\")\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "ONLINE",
+         "color": "#0aac23",
+         "index": 0
+        },
+        "0": {
+         "text": "OFFLINE",
+         "color": "#dc3c3d",
+         "index": 1
+        }
+       }
+      }
+     ],
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "insertNulls": 45000
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "online"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Board"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    }
+   }
+  },
+  {
+   "id": 24,
+   "type": "row",
+   "title": "Commands and output",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 53,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 25,
+   "type": "state-timeline",
+   "title": "Commanded and actual output",
+   "description": "Requested: last valid remote command. Actual: the state that the output driver confirmed.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 54,
+    "w": 24,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"indicator_requested\")\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"indicator_actual\")\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"buzzer_actual\")\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and r._field == \"source\")\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "NO DATA",
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "insertNulls": 45000
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "AUTO": {
+         "text": "AUTO",
+         "color": "#338ced",
+         "index": 0
+        },
+        "ON": {
+         "text": "ON",
+         "color": "#e76624",
+         "index": 1
+        },
+        "BLINK": {
+         "text": "BLINK",
+         "color": "#00a888",
+         "index": 2
+        },
+        "OFF": {
+         "text": "OFF",
+         "color": "#6e6e6e",
+         "index": 3
+        },
+        "default": {
+         "text": "at boot",
+         "color": "#6e6e6e",
+         "index": 4
+        },
+        "remote": {
+         "text": "remote",
+         "color": "#338ced",
+         "index": 5
+        },
+        "local": {
+         "text": "local button",
+         "color": "#d28e05",
+         "index": 6
+        }
+       }
+      }
+     ]
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "indicator_requested"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Indicator, requested"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "indicator_actual"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Indicator, actual"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "buzzer_actual"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Buzzer, actual"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "source"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Set by"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    }
+   }
+  },
+  {
+   "id": 26,
+   "type": "table",
+   "title": "Commands",
+   "description": "Each command with the answer of the board. latency_ms: command seen by the server until ack seen by the server.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 61,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"command\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 100)\n  |> keep(columns: [\"_time\", \"target\", \"mode\", \"accepted\", \"reason\", \"latency_ms\", \"command_id\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "-",
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Time"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 165
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Target"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 80
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mode"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Accepted"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 80
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Reason"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Latency, ms"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 95
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Command id"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "_time": 0,
+       "target": 1,
+       "mode": 2,
+       "accepted": 3,
+       "reason": 4,
+       "latency_ms": 5,
+       "command_id": 6
+      },
+      "renameByName": {
+       "_time": "Time",
+       "target": "Target",
+       "mode": "Mode",
+       "accepted": "Accepted",
+       "reason": "Reason",
+       "latency_ms": "Latency, ms",
+       "command_id": "Command id"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "type": "table",
+   "title": "Events",
+   "description": "Events of the board. Time from: which clock gave the time.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 61,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 100)\n  |> keep(columns: [\"_time\", \"type\", \"value\", \"seq\", \"boot\", \"ts_source\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "-",
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Time"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 165
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Event"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Value"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 80
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Number"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 75
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Boot"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 60
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Time from"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 140
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "_time": 0,
+       "type": 1,
+       "value": 2,
+       "seq": 3,
+       "boot": 4,
+       "ts_source": 5
+      },
+      "renameByName": {
+       "_time": "Time",
+       "type": "Event",
+       "value": "Value",
+       "seq": "Number",
+       "boot": "Boot",
+       "ts_source": "Time from"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "type": "row",
+   "title": "Board health",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 70,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 29,
+   "type": "timeseries",
+   "title": "Free memory, lowest value since boot",
+   "description": "A line that keeps falling is a memory leak.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 71,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and (r._field == \"heap_min\" or r._field == \"stack_min\"))\n  |> aggregateWindow(every: every, fn: mean, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": 90000,
+      "axisLabel": "",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "heap_min"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "RTOS heap"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "stack_min"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Smallest free stack"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 30,
+   "type": "timeseries",
+   "title": "Late periods and reconnections",
+   "description": "Counters since boot.",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "shelfguard-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 71,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "shelfguard-influx"
+     },
+     "query": "every = if int(v: v.windowPeriod) > int(v: 10s) then v.windowPeriod else 10s\nfrom(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"output\" and (r._field == \"late\" or r._field == \"reconnects\"))\n  |> aggregateWindow(every: every, fn: max, createEmpty: true)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "NO DATA",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 4,
+      "spanNulls": 90000,
+      "axisLabel": "",
+      "axisSoftMin": 0,
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "late"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Late task periods"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "reconnects"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Reconnections"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  }
+ ],
+ "templating": {
+  "list": []
+ }
+}

@@ -1,0 +1,17 @@
+# The values come from environment variables that services/stack.py sets. No token is stored here.
+apiVersion: 1
+datasources:
+  - name: ShelfGuard InfluxDB
+    uid: shelfguard-influx
+    type: influxdb
+    access: proxy
+    url: $SG_INFLUX_URL
+    isDefault: true
+    editable: false
+    jsonData:
+      version: Flux
+      organization: $SG_INFLUX_ORG
+      defaultBucket: $SG_BUCKET
+      minTimeInterval: 5s
+    secureJsonData:
+      token: $SG_INFLUX_TOKEN

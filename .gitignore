@@ -1,0 +1,13 @@
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# never in this repository: passwords, databases, logs
+*.ini
+!firmware/platformio.ini
+!pytest.ini
+!docs/secrets.example.ini
+*.sqlite
+*.log

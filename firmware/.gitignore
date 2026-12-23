@@ -1,0 +1,6 @@
+.pio/
+# Generated secrets are inside .pio
+
+# CubeMX scratch output
+MXTmpFiles/
+*_save
