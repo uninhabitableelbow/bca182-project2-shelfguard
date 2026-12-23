@@ -45,7 +45,7 @@ Grafana only shows data. Commands go through the control server and MQTT. The de
 | microSD | SDIO | test command only | no card available |
 | Audio codec | I2C2, 0x10 | not used | sound is not needed and is private |
 
-"Worked in Lab 4" means with the Lab 4 firmware. It must be shown again with this firmware. All pins are in `docs/hardware.md`.
+"Worked in Lab 4" means with the Lab 4 firmware. Section 8 has the results with this firmware. All pins are in `docs/hardware.md`.
 
 ## 4. Firmware
 | Task | Priority | Period | Work |
