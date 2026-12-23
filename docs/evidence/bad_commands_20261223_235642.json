@@ -1,0 +1,55 @@
+{
+  "label": "real board",
+  "start_utc": "2026-12-23T15:56:41.217Z",
+  "cases": [
+    {
+      "case": "unknown mode",
+      "expected": "unknown_mode",
+      "observed": "unknown_mode",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "unknown field",
+      "expected": "unknown_field",
+      "observed": "unknown_field",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "mode missing",
+      "expected": "missing_field",
+      "observed": "missing_field",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "mode is a number",
+      "expected": "malformed_json",
+      "observed": "malformed_json",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "JSON not complete",
+      "expected": "malformed_json",
+      "observed": "malformed_json",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "too long",
+      "expected": "too_long",
+      "observed": "too_long",
+      "output": "BLINK",
+      "pass": true
+    },
+    {
+      "case": "same command_id again",
+      "expected": "duplicate",
+      "observed": "duplicate",
+      "output": "BLINK",
+      "pass": true
+    }
+  ]
+}

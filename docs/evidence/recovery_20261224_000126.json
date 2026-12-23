@@ -1,0 +1,29 @@
+{
+  "label": "real board",
+  "broker_stopped_utc": "2026-12-23T16:00:41.128Z",
+  "broker_started_utc": "2026-12-23T16:01:12.777Z",
+  "outage_s": 31.6,
+  "tool_listening_after_s": 0.03,
+  "first_status_after_s": 1.53,
+  "first_telemetry_after_s": 1.53,
+  "recovered": true,
+  "board_did_not_reset": true,
+  "telemetry_seq_before_and_after": [
+    62,
+    68
+  ],
+  "telemetry_lost_during_outage": 5,
+  "sensing_went_on": true,
+  "late_events": [
+    {
+      "type": "sensor_fault",
+      "seq": 4,
+      "age_ms": 32207
+    },
+    {
+      "type": "sensor_ok",
+      "seq": 5,
+      "age_ms": 25206
+    }
+  ]
+}

@@ -10,8 +10,7 @@ happens while the network is down: it must arrive afterwards.
 import argparse
 import time
 
-import config
-from live import NoRealData, now_text, open_link, require_board, save
+from live import NoRealData, config, now_text, open_link, require_board, save
 from stack import Stack
 
 

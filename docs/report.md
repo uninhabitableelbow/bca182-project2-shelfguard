@@ -3,8 +3,7 @@ BCA182 Embedded Systems Programming, Project 2. **Draft, 23 December 2026.**
 
 Name: ____________________  Section: ____________________
 
-> **This firmware has not run on the real board yet.** All results below come from the PC with a simulated device, and they are labelled.
-> Board tests say **NOT DONE YET**. No reading in this report is presented as a live sensor reading.
+> Results from the real board and results from the PC with a simulated device are in separate tables. Tests that were not done say **NOT DONE YET**.
 
 ## 1. Problem
 Electronic parts on a shelf can be damaged by humidity and heat. They can also be taken or moved. ShelfGuard watches the shelf, saves the readings and lets the user switch a light or a buzzer on the board from a web page.
@@ -42,7 +41,7 @@ Grafana only shows data. Commands go through the control server and MQTT. The de
 | W25Q64 flash | SPI2, PB12 | events, settings | worked in Lab 4 |
 | RTC | internal | time | worked in Lab 4; time is lost without power |
 | LCD | FSMC | not used | stays white with different drivers; a hardware fault is likely but not proven |
-| IR | PF8, PB1 | test command only | NOT DONE YET |
+| IR | PF8, PB1 | test command only | own frame received |
 | microSD | SDIO | test command only | no card available |
 | Audio codec | I2C2, 0x10 | not used | sound is not needed and is private |
 
@@ -116,16 +115,21 @@ The broker needs a user name and password, and each program has its own topic ru
 ### Real board
 | Test | State |
 |---|---|
-| Upload and start | NOT DONE YET |
+| Upload and start | works; all sensors found, MQTT connected 3.9 s after the start |
 | Controlled change of each sensor | NOT DONE YET |
 | Keys, lights, buzzer | NOT DONE YET |
 | Task timing | NOT DONE YET |
 | Reading visible in MQTT, InfluxDB and Grafana | NOT DONE YET |
-| Two valid commands and wrong commands | NOT DONE YET |
-| At least 10 command trials (min, median, max) | NOT DONE YET |
-| Network off and on | NOT DONE YET |
+| Wrong commands | 7 of 7 refused with the right reason, output unchanged |
+| 20 command trials | 20 accepted and correct; 23.0 ms / 26.2 ms / 46.4 ms (min / median / max) |
+| Broker off for 32 s | back 1.5 s after the broker started, no restart; 5 readings lost, both events arrived later |
+| Wi-Fi off and on | online again after 5 s, both events arrived later |
+| Faults (3 sensors, flash, lights, connection) | each one reported and then cleared |
+| Frozen program | the watchdog restarted the board |
 | 30-minute run, expected and received messages | NOT DONE YET |
 | Photos and screenshots of the board | NOT DONE YET |
+
+In two trial runs before, the buzzer volume was set to 0 for the night. The board then refused buzzer ON with `output_error`, because the output did not reach the requested state. The sensor events in the network tests were caused with the fault command, not by hand.
 
 The full test matrix is in `docs/verification.md`.
 
