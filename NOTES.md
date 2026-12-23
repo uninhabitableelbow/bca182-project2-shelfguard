@@ -58,8 +58,8 @@ Fill in `docs/verification.md` after each step. Stop at the first failure of ste
    `tasks`, `mem`. If a sensor says FAIL: `i2cscan`.
 3. **Sensors without network (A3 to A6).** `wifi off`, then `sensors on`. Breathe on the sensor, use a lamp, a hand, tap, tilt.
    Leave the board flat and press RIGHT for tilt 0. `sensors off`, `log 20`.
-4. **Keys and outputs (A7, A8, A25, A26).** UP, DOWN, LEFT, RIGHT, then `led`, `beep`, `ir 45`, `sd`. The keys were never tested
-   before on this board: if one does not react, look at the `inventory` line of the keys while you hold it.
+4. **Keys and outputs (A7, A8, A25, A26).** UP, DOWN, LEFT, RIGHT, then `led`, `beep`, `ir 45`, `sd`. All 4 keys
+   worked on 24 Dec 2026. If one does not react, look at the `inventory` line of the keys while you hold it.
 5. **Network (A9, A10).** `services\start.ps1`, `services\status.ps1`. Console: `wifi on`. Expect `MQTT: connected`, then
    `time` must show UTC from SNTP (needs internet; without it `ts` is 0 and the server time is used).
    Open Grafana and compare one value with the console.

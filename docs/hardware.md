@@ -11,10 +11,10 @@ Board: RT-Thread RT-Spark, STM32F407ZGT6, 168 MHz, 1 MB flash, 128 KB SRAM + 64 
 | AHT10/AHT2x | sensor | software I2C3, 0x38, SCL PE0, SDA PE1 | temperature, humidity | Lab 4: works. Near the warm board parts, so not exact room air |
 | AP3216C | sensor | software I2C2, 0x1E, SCL PF1, SDA PF0 | light = door, proximity = hand | Lab 4: works. Proximity has no unit of distance; a dark door opening at night is not seen |
 | ICM20608 | sensor | software I2C2, 0x68 or 0x69 | movement, tilt | Lab 4: works. No interrupt line is used, 50 Hz polling |
-| 4 keys | input | PC5 UP, PC1 DOWN, PC0 LEFT, PC4 RIGHT, active low | local control | NOT YET MEASURED (also not in Lab 4) |
+| 4 keys | input | PC5 UP, PC1 DOWN, PC0 LEFT, PC4 RIGHT, active low | local control | all 4 work (24 Dec 2026) |
 | 19 RGB LEDs, WS2812B | indicator | PA7 (TIM3_CH2 + DMA), enable PF2 | main indicator | Lab 4: works. The board cannot see its own light |
-| Red and blue LED | indicator | PF12, PF11, active low | alarm, network | NOT YET MEASURED (also not in Lab 4) |
-| Buzzer | indicator | PB0 (TIM8_CH2N, 20 kHz PWM) | remote and local signal | Lab 4: works. Volume limited to 15 % |
+| Red and blue LED | indicator | PF12, PF11, active low | alarm, network | 24 Dec 2026: red seen during a sensor fault; the network LED is green on this board (photo), going off without Wi-Fi not confirmed by eye |
+| Buzzer | indicator | PB0 (TIM8_CH2N, 20 kHz PWM) | remote and local signal | heard at 15 % (24 Dec 2026), not at 1 % and 5 %. Volume limited to 15 % |
 | LCD ST7789, 240x240 | indicator | FSMC bank 1 NE3, D/C PD13, reset PD3, light PF9 | not used; console command `lcd` | stayed white in Lab 2 and Lab 4 with two drivers. Reason not proven |
 | IR receiver, transmitter | input, communication | PF8, PB1 (38 kHz, TIM1_CH3N) | only the test `ir <hex>` | own frame received (24 Dec 2026) |
 | RW007 Wi-Fi | communication | SPI2, CS PF10 | MQTT | Lab 4 code joins a WPA2 network and gets an address. 2.4 GHz only. MQTT works with this firmware (24 Dec 2026) |

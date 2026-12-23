@@ -6,7 +6,7 @@ switch the LED matrix and the buzzer of the board. The board answers with the st
 
 Firmware: PlatformIO, STM32Cube HAL, FreeRTOS. No Arduino code.
 
-**Status (24 December 2026): works on the real board (commands, recovery, faults, 30-minute run). Keys, hand tests of the sensors and photos are still open.**
+**Status (24 December 2026): works on the real board (sensors, keys, commands, recovery, faults, 30-minute run). What is only partly tested is in docs/verification.md.**
 
 | Document | Content |
 |---|---|

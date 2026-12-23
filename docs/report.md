@@ -33,9 +33,9 @@ Grafana only shows data. Commands go through the control server and MQTT. The de
 | AHT | I2C3, 0x38 | temperature, humidity | worked in Lab 4 |
 | AP3216C | I2C2, 0x1E | light, proximity | worked in Lab 4 |
 | ICM20608 | I2C2, 0x68 | movement, tilt | worked in Lab 4 |
-| 4 keys | PC5, PC1, PC0, PC4 | local control | NOT DONE YET |
+| 4 keys | PC5, PC1, PC0, PC4 | local control | all 4 work |
 | 19-LED matrix | PA7, PF2 | main indicator | worked in Lab 4 |
-| Red and blue LED | PF12, PF11 | alarm, network | NOT DONE YET |
+| Red and blue LED | PF12, PF11 | alarm, network | red works; network LED only partly checked |
 | Buzzer | PB0 | signal, 15 % volume | worked in Lab 4 |
 | RW007 Wi-Fi | SPI2, PF10 | MQTT | worked with the Project 1 firmware on this board |
 | W25Q64 flash | SPI2, PB12 | events, settings | worked in Lab 4 |
@@ -116,22 +116,36 @@ The broker needs a user name and password, and each program has its own topic ru
 | Test | State |
 |---|---|
 | Upload and start | works; all sensors found, MQTT connected 3.9 s after the start |
-| Controlled change of each sensor | NOT DONE YET |
-| Keys, lights, buzzer | NOT DONE YET |
+| Breath on the board | humidity 71.5 % to 79.5 % |
+| Shadow of a hand | light almost 0, `door_closed`; `door_open` when the hand was gone |
+| Hand close | proximity count up to 975, event `near`, cyan light |
+| Tap and tilt | up to 0.7 g and 85°, event `moved`, red blinking light |
+| 4 keys | all work |
+| Key against remote command | refused 5 of 5 times in the first 60 s after a key, accepted after 66 s |
+| Light and buzzer | colours and blinking seen; beep heard at 15 % volume, it stopped by itself |
+| Small red and network LED | red seen during a sensor fault; the network LED is green on this board (photo), going off without Wi-Fi not confirmed by eye |
+| Power off for 7 minutes | PC stored `offline` after 22 s; online again 4 s after power came back |
 | Task timing in 30 minutes | 0 late periods; jitter 0.000 ms (sensor, 20 ms), 0.021 ms (env, 2 s), 0.140 ms (telemetry, 5 s), 0.014 ms (control, 20 ms) |
 | Reading in MQTT, InfluxDB and Grafana | yes; one reading compared: 30.07 °C in the message and in the database |
 | Wrong commands | 7 of 7 refused with the right reason, output unchanged |
 | 20 command trials | 20 accepted and correct; 23.0 ms / 26.2 ms / 46.4 ms (min / median / max) |
 | Broker off for 32 s | back 1.5 s after the broker started, no restart; 5 readings lost, both events arrived later |
-| Wi-Fi off and on | online again after 5 s, both events arrived later |
+| Wi-Fi off and on, 2 times | online again after 5 s and 3 s; all 6 events arrived later with their real time. The keys also worked without Wi-Fi |
 | Faults (3 sensors, flash, lights, connection) | each one reported and then cleared |
 | Frozen program | the watchdog restarted the board |
 | 30-minute run | 359 messages expected, 359 received (100 %), no gap, no restart, memory did not shrink |
-| Photos of the board | NOT DONE YET |
 
-In two trial runs before, the buzzer volume was set to 0 for the night. The board then refused buzzer ON with `output_error`, because the output did not reach the requested state. The sensor events in the network tests were caused with the fault command, not by hand.
+In two trial runs before, the buzzer volume was set to 0 for the night. The board then refused buzzer ON with `output_error`, because the output did not reach the requested state. At 1 % and 5 % the beep could not be heard. The events in the broker test and in the first Wi-Fi test were caused with the fault command, not by hand.
 
 The full test matrix is in `docs/verification.md`.
+
+![Board with amber light](evidence/photo-board-amber-20261224.jpg)
+
+*The board at rest in a lit room. Light means "door open", so the light is amber.*
+
+![Board with red light](evidence/photo-board-moved-20261224.jpg)
+
+*Right after a tap: red means "moved". Both photos are cropped, and the label of the Wi-Fi module is covered because it shows an ID.*
 
 ![Dashboard with real data of the board](evidence/dashboard-REAL-board-20261224.png)
 
@@ -140,6 +154,8 @@ The full test matrix is in `docs/verification.md`.
 ## 9. Limits
 - An open door is not seen in a dark room, because light is used.
 - Proximity is a count, not a distance.
+- `moved` can come without a touch. In 73 minutes at rest there were 5 such events, all at 0.15 to 0.16 g, just at the limit of 0.15 g. The cause is not known. A higher limit should help, but I did not test it.
+- The IR receiver sometimes reports a repeat frame when no remote is used. ShelfGuard does not use IR for control.
 - "Actual state" means that the output driver finished. The board cannot see its own light or hear its buzzer.
 - Readings made during a network failure are not sent later. The gap is counted. Events are kept and sent.
 
