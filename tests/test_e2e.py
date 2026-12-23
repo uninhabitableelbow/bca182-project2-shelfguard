@@ -228,7 +228,9 @@ def test_11_every_dashboard_panel_has_data(world):
             result = run_query(world, target["query"])
             assert not result.get("error"), (panel["title"], result)
             frames = result["frames"]
-            if not any(any(v is not None for v in column) for f in frames for column in f["data"]["values"][1:]):
+            columns = [column for f in frames for field, column in zip(f["schema"]["fields"], f["data"]["values"], strict=True)
+                       if field["type"] != "time"]
+            if not any(v is not None for column in columns for v in column):
                 empty.append(panel["title"])
     assert empty == []
     assert run_query(world, dashboard["annotations"]["list"][0]["target"]["query"])["frames"]

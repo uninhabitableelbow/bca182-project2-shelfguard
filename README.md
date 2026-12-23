@@ -6,8 +6,11 @@ switch the LED matrix and the buzzer of the board. The board answers with the st
 
 Firmware: PlatformIO, STM32Cube HAL, FreeRTOS. No Arduino code.
 
+**Status (23 December 2026): tested on the PC with a simulated device. Not tested on the real board yet.**
+
 | Document | Content |
 |---|---|
+| [docs/report.md](docs/report.md) | report draft |
 | [docs/architecture.md](docs/architecture.md) | diagram, tasks, behaviour with faults, security |
 | [docs/hardware.md](docs/hardware.md) | all modules of the board, buses, pins |
 | [docs/contract.md](docs/contract.md) | MQTT topics, command rules, database fields, timestamps |
@@ -62,7 +65,7 @@ The board must reach port 1883 of the PC. Do this yourself; no program here chan
 New-NetFirewallRule -DisplayName "BCA182 MQTT 1883" -Direction Inbound -Protocol TCP -LocalPort 1883 -RemoteAddress LocalSubnet -Profile Private -Action Allow
 ```
 
-The Wi-Fi must be a *private* network in Windows (`Get-NetConnectionProfile`). To remove the rule later:
+The rule works only if Windows calls the network *private* (`Get-NetConnectionProfile`). If it says *Public*, use `-Profile Private,Public`. To remove the rule later:
 `Remove-NetFirewallRule -DisplayName "BCA182 MQTT 1883"`.
 
 ## 5. Start the PC side

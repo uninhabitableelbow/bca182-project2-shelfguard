@@ -97,8 +97,8 @@ def lines(title, fields, unit, description, width=12, fn="mean", measurement="te
 row("Now")
 stat("Device", 'from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n'
      '  |> filter(fn: (r) => r._measurement == "telemetry" and r._field == "seq")\n  |> last()\n'
-     '  |> map(fn: (r) => ({_time: r._time, _value: r.device_id}))', 4,
-     "The device whose data is shown. shelfguard-sim is the PC simulator, not the board.", fields="/^_value$/")
+     '  |> map(fn: (r) => ({device: r.device_id}))', 4,
+     "The device whose data is shown. shelfguard-sim is the PC simulator, not the board.", fields="/.*/")
 stat("Data link", latest("telemetry", "seq"), 3, "LIVE: a reading arrived in the last 20 s.", color="background",
      mappings=[{"type": "range", "options": {"from": 0, "to": 4294967295, "result": {"text": "LIVE", "color": GOOD}}}])
 stat("Last status", latest("output", "online", 86400), 3,

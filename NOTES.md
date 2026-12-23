@@ -29,15 +29,15 @@ InfluxDB and Grafana: the SHA-256 of the downloads was equal to the value publis
 
 | Command | Real output |
 |---|---|
-| `pio test -d firmware -e native` | 38 of 38 passed (before the last build; only `wifi_netif.c` changed later, it is not part of these tests) |
-| `pio run -d firmware -e rt_spark -j2`, empty secrets | SUCCESS, RAM 72640 B (55.42 %), CCM 57360 B (87.52 %), flash 152116 B (14.51 %) |
+| `pio test -d firmware -e native` | 38 of 38 passed |
+| `pio run -d firmware -e rt_spark -j2`, clean, real secrets | SUCCESS, RAM 74472 B (56.8 %), CCM 57360 B (87.52 %), flash 178560 B (17.0 %) |
+| `pio check -d firmware -e rt_spark` | PASSED: 0 high, 0 medium, 24 low (style: missing `const`, unused fields of wire formats, checks that are always true in this configuration) |
 | `ruff check .` | All checks passed |
 | `pytest -m "not e2e"` | 72 passed, 17 deselected |
-| `pytest -m e2e` (real Mosquitto, InfluxDB, Grafana; **SIMULATED** device) | 17 passed in 353.72 s |
+| `pytest -m e2e` (real Mosquitto, InfluxDB, Grafana; **SIMULATED** device) | 17 passed (repeated after the last change) |
 
-After the end-to-end run two small changes were made and **the end-to-end test was not repeated**: dashboard details (table
-columns, titles) and a finer clock for `latency_ms` in `ingest.py`. The unit tests were repeated and passed.
-The dashboard and the control page were looked at in a browser with simulated data, before these changes.
+The dashboard was looked at in a browser with simulated data (`docs/evidence/pc-only-SIMULATED-dashboard-20261223.png`).
+The "Device" box said NO DATA because Grafana renames the column. It is fixed, and the test now ignores the time column.
 
 Found and fixed by the tests: a name clash that broke every command of the control page; InfluxDB answers 503 for some
 seconds after it says "healthy"; Grafana did not create its data folder; its first start took more than 4 minutes on the busy PC.
@@ -45,8 +45,7 @@ seconds after it says "healthy"; Grafana did not create its data folder; its fir
 ## 4. Not tested
 
 - Everything on the real board. All rows of part A in `docs/verification.md` are NOT YET MEASURED.
-- cppcheck: started, but stopped before it had a result. No findings are known.
-- The build with the real `secrets.ini`; the real installation with `services\start.ps1`; the firewall rule.
+- The real installation with `services\start.ps1`; the firewall rule.
 - `run_30min.py` with the option `--serial`.
 
 

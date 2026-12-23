@@ -1,0 +1,141 @@
+# ShelfGuard: logging, monitoring and control with the RT-Spark
+BCA182 Embedded Systems Programming, Project 2. **Draft, 23 December 2026.**
+
+Name: ____________________  Section: ____________________
+
+> **This firmware has not run on the real board yet.** All results below come from the PC with a simulated device, and they are labelled.
+> Board tests say **NOT DONE YET**. No reading in this report is presented as a live sensor reading.
+
+## 1. Problem
+Electronic parts on a shelf can be damaged by humidity and heat. They can also be taken or moved. ShelfGuard watches the shelf, saves the readings and lets the user switch a light or a buzzer on the board from a web page.
+
+| Reading | Why it matters |
+|---|---|
+| Temperature and humidity | heat and moisture can damage parts |
+| Light | light inside the cabinet means that the door is open |
+| Proximity | a hand or an object is near |
+| Movement and tilt | the shelf was moved |
+
+## 2. Architecture
+```mermaid
+flowchart LR
+  B["RT-Spark board: sensors, keys, lights, buzzer"] <-->|"Wi-Fi, MQTT"| M[Mosquitto]
+  M --> I[Ingestion program in Python]
+  I --> D[(InfluxDB)]
+  D --> G[Grafana dashboard]
+  W[Web page or command line] <--> C[Control server]
+  C <-->|"command, answer"| M
+```
+Grafana only shows data. Commands go through the control server and MQTT. The detailed diagram is in `docs/architecture.md`.
+
+## 3. Hardware
+| Module | Bus or pins | Use | Evidence |
+|---|---|---|---|
+| AHT | I2C3, 0x38 | temperature, humidity | worked in Lab 4 |
+| AP3216C | I2C2, 0x1E | light, proximity | worked in Lab 4 |
+| ICM20608 | I2C2, 0x68 | movement, tilt | worked in Lab 4 |
+| 4 keys | PC5, PC1, PC0, PC4 | local control | NOT DONE YET |
+| 19-LED matrix | PA7, PF2 | main indicator | worked in Lab 4 |
+| Red and blue LED | PF12, PF11 | alarm, network | NOT DONE YET |
+| Buzzer | PB0 | signal, 15 % volume | worked in Lab 4 |
+| RW007 Wi-Fi | SPI2, PF10 | MQTT | worked with the Project 1 firmware on this board |
+| W25Q64 flash | SPI2, PB12 | events, settings | worked in Lab 4 |
+| RTC | internal | time | worked in Lab 4; time is lost without power |
+| LCD | FSMC | not used | stays white with different drivers; a hardware fault is likely but not proven |
+| IR | PF8, PB1 | test command only | NOT DONE YET |
+| microSD | SDIO | test command only | no card available |
+| Audio codec | I2C2, 0x10 | not used | sound is not needed and is private |
+
+"Worked in Lab 4" means with the Lab 4 firmware. It must be shown again with this firmware. All pins are in `docs/hardware.md`.
+
+## 4. Firmware
+| Task | Priority | Period | Work |
+|---|---|---|---|
+| sensor | 45 | 20 ms | motion at 50 Hz, light and proximity each second |
+| control | 33 | 20 ms or command | commands, keys, lights, buzzer, watchdog |
+| net | 28 | 20 ms at most | Wi-Fi and MQTT |
+| env | 26 | 2 s | temperature and humidity |
+| telemetry | 24 | 5 s | makes one message |
+| console | 22 | on input | serial commands |
+| logger | 20 | on event | events in flash |
+
+- The motion task is first because it is short and needs exact timing. The network can wait.
+- Queues move readings, commands, answers and events between tasks. Mutexes protect the shared state and each bus.
+- `vTaskDelayUntil` keeps the periods. A lost network never stops the sensors.
+- Failed sensors send an empty value, never an old one.
+
+## 5. MQTT
+Base topic: `bca182/shelfguard-7c2e/`
+
+| Topic | Direction | Content |
+|---|---|---|
+| `telemetry` | board to PC, every 5 s | all sensor values, time, counter |
+| `event` | board to PC | door open, moved, near, humid and others |
+| `status` | board to PC | online or offline, actual output, faults |
+| `cmd/indicator`, `cmd/buzzer` | PC to board | command id and mode |
+| `ack` | board to PC | accepted or refused, reason, actual state |
+
+Command: `{"command_id":"a1","mode":"BLINK"}`. The indicator takes ON, OFF, AUTO and BLINK. The buzzer takes ON and OFF and stops after 10 s. A wrong command changes nothing and gets a reason.
+
+**Priority rule.** A key on the board wins for 60 s. During this time remote indicator commands get the answer `local_override`.
+
+## 6. Database and dashboard
+| Measurement | Main fields | Interval |
+|---|---|---|
+| `telemetry` | temperature_c, humidity_pct, light, proximity, accel, gyro, tilt_deg, motion_rms, motion_peak | 5 s |
+| `event` | type, value | when it happens |
+| `output` | indicator_actual, indicator_requested, buzzer_actual, online | on change and 30 s |
+| `command` | mode, accepted, reason, latency_ms | each command |
+
+The time stamp is the board time if it is within 5 s of the server clock. If not, the arrival time is used. The field `ts_source` says which one. If InfluxDB is off, the ingestion program keeps the data on disk and writes it later.
+
+Grafana shows the current state, climate, light and proximity, movement, connection, requested and actual output, commands, events and memory. The time range can be selected. An alert starts if humidity is over 80 % for 1 minute.
+
+![Dashboard with SIMULATED data, not from the board](evidence/pc-only-SIMULATED-dashboard-20261223.png)
+
+*Dashboard check on the PC. **The data is simulated** (`shelfguard-sim`). The Events table is empty because the simulator had no event in this short run.*
+
+## 7. Security
+The broker needs a user name and password, and each program has its own topic rules. The control page needs a token. InfluxDB, Grafana and the control page can only be opened on the PC. MQTT has no encryption, so it must stay in the home network. No password is in the repository.
+
+## 8. Tests
+### Done on the PC, simulated device
+| Test | Result |
+|---|---|
+| Firmware logic | 38 of 38 passed |
+| Python unit tests | 72 passed |
+| End-to-end with real Mosquitto, InfluxDB and Grafana | 17 passed |
+| Clean firmware build | success; RAM 56.8 %, flash 17.0 % |
+| cppcheck | 0 high, 0 medium, 24 low (style only) |
+| Wrong commands | all 4 kinds refused, output unchanged |
+| InfluxDB off for 8 s | no data lost |
+| Broker off and on | reconnected, event saved once |
+
+**A bug that the check found.** The Device box said NO DATA although data arrived. The test missed it because it checked the query and not the picture. The box is fixed, and the picture above shows the fixed version.
+
+### Real board
+| Test | State |
+|---|---|
+| Upload and start | NOT DONE YET |
+| Controlled change of each sensor | NOT DONE YET |
+| Keys, lights, buzzer | NOT DONE YET |
+| Task timing | NOT DONE YET |
+| Reading visible in MQTT, InfluxDB and Grafana | NOT DONE YET |
+| Two valid commands and wrong commands | NOT DONE YET |
+| At least 10 command trials (min, median, max) | NOT DONE YET |
+| Network off and on | NOT DONE YET |
+| 30-minute run, expected and received messages | NOT DONE YET |
+| Photos and screenshots of the board | NOT DONE YET |
+
+The full test matrix is in `docs/verification.md`.
+
+## 9. Limits
+- An open door is not seen in a dark room, because light is used.
+- Proximity is a count, not a distance.
+- "Actual state" means that the output driver finished. The board cannot see its own light or hear its buzzer.
+- Readings made during a network failure are not sent later. The gap is counted. Events are kept and sent.
+
+## 10. Sources and help
+Libraries, licences and adapted code are in `NOTES.md`, section 7. The Wi-Fi driver is ported from the RT-Thread `rw007` package (Apache-2.0). Claude Code (AI assistant) wrote code, tests and documents for this project.
+
+Repository: https://github.com/uninhabitableelbow/bca182-project2-shelfguard
